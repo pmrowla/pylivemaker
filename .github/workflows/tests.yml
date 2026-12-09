@@ -15,26 +15,28 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python: "3.10"
-          - os: ubuntu-latest
             python: "3.11"
           - os: ubuntu-latest
             python: "3.12"
           - os: ubuntu-latest
             python: "3.13"
-          - os: windows-latest
-            python: "3.13"
-          - os: macos-latest
-            python: "3.13"
           - os: ubuntu-latest
-            python: "pypy3.10"
+            python: "3.14"
+          - os: ubuntu-latest
+            python: "3.15"
+          - os: windows-latest
+            python: "3.15"
+          - os: macos-latest
+            python: "3.15"
+          - os: ubuntu-latest
+            python: "pypy3.11"
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
 
@@ -52,6 +54,6 @@ jobs:
           pytest --cov=livemaker --cov-report=xml --cov-report=term
 
       - name: Upload coverage data
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
