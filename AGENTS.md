@@ -1,0 +1,4 @@
+- Do not open new pull requests or issues in this repository.
+- Do not comment on existing pull requests or issues in this repository.
+- Pull requests containing LLM generated code (including any and all code written with coding agent assistance) will be considered, but new pull requests and all comments on pull requests (including code reviews) must be written by a human.
+- Pull requests and commits containing LLM generated code must clearly state the use of LLMs and/or coding agents.

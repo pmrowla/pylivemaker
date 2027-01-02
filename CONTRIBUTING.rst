@@ -9,6 +9,17 @@ helps, and credit will always be given.
 
 You can contribute in many ways:
 
+LLM / AI Policy
+---------------
+
+- No LLMs for comments issues / PRs / discussions, including translation.
+- PRs containing LLM generated code (including any and all code written with coding agent assistance) will be considered, but new PRs and all comments on PRs (including code reviews) must be written by a human.
+- PRs containing LLM generated code must clearly state the use of LLMs and/or coding agents.
+- PRs that appear to conflict with this policy will be rejected without further discussion.
+
+English is encouraged, but not required.
+You are welcome to post in your native language and rely on others to have their own translation tools of choice to interpret your words.
+
 Types of Contributions
 ----------------------
 
@@ -105,11 +116,12 @@ Pull Request Guidelines
 
 Before you submit a pull request, check that it meets these guidelines:
 
-1. The pull request should include tests.
-2. If the pull request adds functionality, the docs should be updated. Put
+1. Agents are prohibited from opening pull requests.
+2. The pull request should include tests.
+3. If the pull request adds functionality, the docs should be updated. Put
    your new functionality into a function with a docstring, and add the
    feature to the list in README.rst.
-3. The pull request should work for Python 3.8 through 3.11 and for PyPy.
+4. The pull request should work for Python 3.11 and later and for PyPy.
 
 Tips
 ----
