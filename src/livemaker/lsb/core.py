@@ -18,12 +18,60 @@
 """Core lmscript classes."""
 
 import enum
+import math
+import struct
 from abc import ABC, abstractmethod
 
 import construct
-import numpy
 from loguru import logger
 from lxml import etree
+
+
+def decode_float80_le(data: bytes) -> float:
+    """Decode an IEEE 754 80-bit extended precision little-endian float to Python float."""
+    if len(data) != 10:
+        raise ValueError(f"Expected 10 bytes for float80, got {len(data)}")
+    mantissa, sign_exp = struct.unpack("<QH", data)
+    sign = -1.0 if (sign_exp & 0x8000) else 1.0
+    exp = sign_exp & 0x7FFF
+
+    if exp == 0:
+        return math.copysign(0.0, sign)
+    if exp == 0x7FFF:
+        if (mantissa & 0x7FFFFFFFFFFFFFFF) == 0:
+            return math.copysign(math.inf, sign)
+        return math.nan
+    if mantissa == 0:
+        return math.copysign(0.0, sign)
+
+    unbiased_exp = exp - 16383 - 63
+    msb_exp = unbiased_exp + mantissa.bit_length() - 1
+    if msb_exp > 1023:
+        return math.copysign(math.inf, sign)
+    if msb_exp < -1075:
+        return math.copysign(0.0, sign)
+    try:
+        return math.copysign(math.ldexp(mantissa, unbiased_exp), sign)
+    except OverflowError:
+        return math.copysign(math.inf, sign)
+
+
+def encode_float80_le(value: float) -> bytes:
+    """Encode a Python float as an IEEE 754 80-bit extended precision little-endian float."""
+    value = float(value)
+    sign_bit = 0x8000 if math.copysign(1.0, value) < 0 else 0
+
+    if math.isnan(value):
+        return struct.pack("<QH", 0xC000000000000000, sign_bit | 0x7FFF)
+    if math.isinf(value):
+        return struct.pack("<QH", 0x8000000000000000, sign_bit | 0x7FFF)
+    if value == 0.0:
+        return struct.pack("<QH", 0, sign_bit)
+
+    mant, exp = math.frexp(abs(value))
+    mantissa = int(math.ldexp(mant, 64))
+    biased_exp = exp + 16382
+    return struct.pack("<QH", mantissa, sign_bit | biased_exp)
 
 
 class BaseSerializable(ABC):
@@ -116,10 +164,10 @@ class ParamType(enum.IntEnum):
     Float = 0x02
     """Floating point value.
 
-    LiveMaker TParamFloats are IEEE 80-bit precision floats, in pylivemaker we handle them
-    as numpy `longdouble`.
-    According to numpy docs, ``np.longdouble` is either `float96` or ``float128`` depending on platform,
-    and in both cases they are actually ``float80`` padded with zeroes to 96 or 128 bits.
+    LiveMaker TParamFloats are IEEE 80-bit extended precision little-endian floats.
+    On platforms without native 80-bit floats (such as Windows and ARM64 macOS),
+    ``numpy.longdouble`` cannot represent them, so pylivemaker converts them to and
+    from Python ``float`` (64-bit IEEE 754) directly.
     """
 
     Flag = 0x03
@@ -430,9 +478,9 @@ class Param(BaseSerializable):
         if type is None:
             if isinstance(value, int):
                 self.type = ParamType.Int
-            elif isinstance(value, (float, numpy.longdouble)):
+            elif isinstance(value, float):
                 self.type = ParamType.Float
-                self.value = numpy.longdouble(value)
+                self.value = float(value)
             elif isinstance(value, bool):
                 self.type = ParamType.Flag
             elif isinstance(value, str):
@@ -484,8 +532,8 @@ class Param(BaseSerializable):
                     "Int": construct.Int32sl,
                     "Float": construct.ExprAdapter(
                         construct.Bytes(10),
-                        lambda obj, ctx: numpy.frombuffer(obj.rjust(16, b"\x00"), dtype=numpy.longdouble),
-                        lambda obj, ctx: numpy.longdouble(obj).tobytes()[-10:],
+                        lambda obj, ctx: decode_float80_le(obj),
+                        lambda obj, ctx: encode_float80_le(obj),
                     ),
                     "Flag": construct.Byte,
                     "Str": construct.PascalString(construct.Int32ul, "cp932"),

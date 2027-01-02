@@ -20,10 +20,9 @@
 from io import IOBase
 
 import construct
-import numpy
 
 from .exceptions import BadLpbError
-from .lsb.core import ParamType
+from .lsb.core import ParamType, decode_float80_le, encode_float80_le
 from .lsb.lmscript import DEFAULT_LSB_VERSION, LsbVersionValidator, lsb_to_lm_ver
 
 
@@ -171,8 +170,8 @@ class LMProject:
                             "Int": construct.Int32sl,
                             "Float": construct.ExprAdapter(
                                 construct.Bytes(10),
-                                lambda obj, ctx: numpy.frombuffer(obj.rjust(16, b"\x00"), dtype=numpy.longdouble),
-                                lambda obj, ctx: numpy.longdouble(obj).tobytes()[-10:],
+                                lambda obj, ctx: decode_float80_le(obj),
+                                lambda obj, ctx: encode_float80_le(obj),
                             ),
                             "Flag": construct.Byte,
                             "Str": construct.PascalString(construct.Int32ul, "cp932"),

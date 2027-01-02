@@ -25,7 +25,6 @@ import sys
 from pathlib import Path
 
 import click
-import numpy
 from lxml import etree
 
 from livemaker.exceptions import BadLsbError, BadTextIdentifierError, LiveMakerException
@@ -791,7 +790,7 @@ def _edit_component(cmd):
                     if op.type == ParamType.Int or op.type == ParamType.Flag:
                         op.value = int(value)
                     elif op.type == ParamType.Float:
-                        op.value = numpy.longdouble(value)
+                        op.value = float(value)
                     else:
                         op.value = value
         else:
@@ -802,7 +801,7 @@ def _edit_component(cmd):
                     if param_type == ParamType.Int or param_type == ParamType.Flag:
                         value = int(value)
                     elif param_type == ParamType.Float:
-                        value = numpy.longdouble(value)
+                        value = float(value)
                     op = Param(value, param_type)
                     e = OpeData(type=OpeDataType.To, name="____arg", operands=[op])
                     parser.entries.append(e)
